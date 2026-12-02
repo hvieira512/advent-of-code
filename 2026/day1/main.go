@@ -19,19 +19,16 @@ func parse(data []string) map[int]int {
 	numbers := make(map[int]int)
 
 	for _, row := range data {
-		n, err := strconv.Atoi(row)
-		if err != nil {
-			continue
+		if n, err := strconv.Atoi(row); err == nil {
+			numbers[n]++
 		}
-
-		numbers[n]++
 	}
 
 	return numbers
 }
 
 func solve(numbers map[int]int, descending bool) int {
-	values := make([]int, 0, len(numbers))
+	var values []int
 
 	for n := range numbers {
 		values = append(values, n)

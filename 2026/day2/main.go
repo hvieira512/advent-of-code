@@ -19,7 +19,12 @@ func solve(program string, greedy bool) int {
 	var remaining [len(colors)]int
 
 	for _, color := range program {
-		remaining[index(color)]++
+		for i, c := range colors {
+			if color == c {
+				remaining[i]++
+				break
+			}
+		}
 	}
 
 	position, distance := 0, 0
@@ -32,7 +37,10 @@ func solve(program string, greedy bool) int {
 				continue
 			}
 
-			move := movement(position, color)
+			move := (color - position + len(colors)) % len(colors)
+			if move == 0 {
+				move = len(colors)
+			}
 
 			if !greedy || move > bestMove {
 				bestMove, bestColor = move, color
@@ -49,24 +57,4 @@ func solve(program string, greedy bool) int {
 	}
 
 	return distance
-}
-
-func movement(position, target int) int {
-	move := (target - position + len(colors)) % len(colors)
-
-	if move == 0 {
-		return len(colors)
-	}
-
-	return move
-}
-
-func index(color rune) int {
-	for i, c := range colors {
-		if c == color {
-			return i
-		}
-	}
-
-	return -1
 }

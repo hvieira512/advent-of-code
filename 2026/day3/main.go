@@ -37,26 +37,26 @@ func countSquares(grid []string, trees []Point, rotated bool) int {
 
 	for i, a := range trees {
 		for _, b := range trees[i+1:] {
-			dr, dc := b.x-a.x, b.y-a.y
+			dx, dy := b.x-a.x, b.y-a.y
 
 			if !rotated {
-				if dc > 0 && dr == 0 &&
-					hasTree(grid, Point{a.x + dc, a.y}) &&
-					hasTree(grid, Point{b.x + dc, b.y}) {
+				if dy > 0 && dx == 0 &&
+					hasTree(grid, Point{a.x + dy, a.y}) &&
+					hasTree(grid, Point{b.x + dy, b.y}) {
 					count++
 				}
 				continue
 			}
 
 			// Rotate 90 degrees clockwise
-			if hasTree(grid, Point{a.x - dc, a.y + dr}) &&
-				hasTree(grid, Point{b.x - dc, b.y + dr}) {
+			if hasTree(grid, Point{a.x - dy, a.y + dx}) &&
+				hasTree(grid, Point{b.x - dy, b.y + dx}) {
 				count++
 			}
 
 			// Rotate 90 degrees counterclockwise
-			if hasTree(grid, Point{a.x + dc, a.y - dr}) &&
-				hasTree(grid, Point{b.x + dc, b.y - dr}) {
+			if hasTree(grid, Point{a.x + dy, a.y - dx}) &&
+				hasTree(grid, Point{b.x + dy, b.y - dx}) {
 				count++
 			}
 		}

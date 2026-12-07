@@ -8,13 +8,18 @@ import (
 	"github.com/hvieira512/advent-of-code-2026/utils"
 )
 
+type point struct{ x, y int }
+
 func main() {
-	data := parse(utils.ReadLines("input.txt"))
+	pos, side := grid(parse(utils.ReadLines("input.txt")))
 
-	fmt.Println("Part 1:", solve(data))
+	for id, p := range pos {
+		if p == (point{side / 2, side / 2}) {
+			fmt.Println("Part 1:", id)
+		}
+	}
 
-	anchors := map[int]point{1: {47, 30}, 2: {29, 59}, 3: {56, 35}}
-	p := part2(data, anchors, 2026)
+	p := orient(pos, map[int]point{1: {47, 30}, 2: {29, 59}, 3: {56, 35}}, 2026)
 	fmt.Printf("Part 2: %d,%d\n", p.x, p.y)
 }
 
@@ -54,30 +59,7 @@ func bfs(graph map[int][]int, start int) map[int]int {
 	return dist
 }
 
-func solve(graph map[int][]int) int {
-	var dists []map[int]int
-	for id, neighbours := range graph {
-		if len(neighbours) == 2 {
-			dists = append(dists, bfs(graph, id))
-		}
-	}
-
-	for id := range graph {
-		d := dists[0][id]
-		if dists[1][id] == d && dists[2][id] == d && dists[3][id] == d {
-			return id
-		}
-	}
-
-	return -1
-}
-
-type point struct{ x, y int }
-
-func (p point) add(q point) point { return point{p.x + q.x, p.y + q.y} }
-func (p point) sub(q point) point { return point{p.x - q.x, p.y - q.y} }
-
-func grid(graph map[int][]int) map[int]point {
+func grid(graph map[int][]int) (map[int]point, int) {
 	var corners []int
 	for id, neighbours := range graph {
 		if len(neighbours) == 2 {
@@ -101,27 +83,23 @@ func grid(graph map[int][]int) map[int]point {
 		pos[id] = point{a - col, col}
 	}
 
-	return pos
+	return pos, side
 }
 
-func part2(graph map[int][]int, anchors map[int]point, target int) point {
-	pos := grid(graph)
+func orient(pos, anchors map[int]point, target int) point {
+	manhattan := func(a, b point) int { return utils.Abs(a.x-b.x) + utils.Abs(a.y-b.y) }
+	spacing := manhattan(anchors[1], anchors[2]) / manhattan(pos[1], pos[2])
 
-	orientations := [8][4]int{
+	for _, m := range [8][4]int{
 		{1, 0, 0, 1}, {0, -1, 1, 0}, {-1, 0, 0, -1}, {0, 1, -1, 0},
 		{1, 0, 0, -1}, {-1, 0, 0, 1}, {0, 1, 1, 0}, {0, -1, -1, 0},
-	}
-
-	for _, m := range orientations {
-		turn := func(p point) point { return point{m[0]*p.x + m[1]*p.y, m[2]*p.x + m[3]*p.y} }
-
-		// spacing between lights: ratio of Manhattan lengths of the 1→2 vectors
-		v, w := pos[2].sub(pos[1]), anchors[2].sub(anchors[1])
-		spacing := (utils.Abs(w.x) + utils.Abs(w.y)) / (utils.Abs(v.x) + utils.Abs(v.y))
-
+	} {
 		place := func(id int) point {
-			p := turn(pos[id].sub(pos[1]))
-			return anchors[1].add(point{p.x * spacing, p.y * spacing})
+			dx, dy := pos[id].x-pos[1].x, pos[id].y-pos[1].y
+			return point{
+				anchors[1].x + spacing*(m[0]*dx+m[1]*dy),
+				anchors[1].y + spacing*(m[2]*dx+m[3]*dy),
+			}
 		}
 
 		if place(2) == anchors[2] && place(3) == anchors[3] {

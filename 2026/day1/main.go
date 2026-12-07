@@ -1,57 +1,32 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strconv"
 
 	"github.com/hvieira512/advent-of-code-2026/utils"
 )
 
 func main() {
-	numbers := parse(utils.ReadLines("input.txt"))
-
-	fmt.Println("Part 1:", solve(numbers, true))
-	fmt.Println("Part 2:", solve(numbers, false))
-}
-
-func parse(data []string) map[int]int {
-	numbers := make(map[int]int)
-
-	for _, row := range data {
+	counts := map[int]int{}
+	for _, row := range utils.ReadLines("input.txt") {
 		if n, err := strconv.Atoi(row); err == nil {
-			numbers[n]++
+			counts[n]++
 		}
 	}
 
-	return numbers
+	fmt.Println("Part 1:", solve(counts, -1))
+	fmt.Println("Part 2:", solve(counts, 1))
 }
 
-func solve(numbers map[int]int, descending bool) int {
-	var values []int
-
-	for n := range numbers {
-		values = append(values, n)
-	}
-
-	sort.Slice(values, func(i, j int) bool {
-		a, b := numbers[values[i]], numbers[values[j]]
-
-		if a == b {
-			return values[i] < values[j]
-		}
-
-		if descending {
-			return a > b
-		}
-
-		return a < b
+func solve(counts map[int]int, order int) int {
+	values := slices.Collect(maps.Keys(counts))
+	slices.SortFunc(values, func(a, b int) int {
+		return cmp.Or(order*cmp.Compare(counts[a], counts[b]), cmp.Compare(a, b))
 	})
 
-	result := 1
-	for _, n := range values[:3] {
-		result *= n
-	}
-
-	return result
+	return values[0] * values[1] * values[2]
 }

@@ -10,46 +10,32 @@ import (
 func main() {
 	data := utils.ReadLines("input.txt")
 
-	fmt.Println("Part 1:", part1(data))
-	fmt.Println("Part 2:", run(strings.Join(data, "")))
-}
-
-func part1(data []string) int {
 	total := 0
-
 	for _, barcode := range data {
-		total += run(barcode)
+		total += period(barcode)
 	}
 
-	return total
+	fmt.Println("Part 1:", total)
+	fmt.Println("Part 2:", period(strings.Join(data, "")))
 }
 
-func run(target string) int {
-	n := len(target)
+func period(s string) int {
+next:
+	for p := 1; p < len(s); p++ {
+		colors := make([]byte, p)
 
-	for pattern := 1; pattern <= n; pattern++ {
-		valid := true
-		colors := make([]byte, pattern)
-
-		for i := range n {
-			if target[i] == '?' {
+		for i := range len(s) {
+			if s[i] == '?' {
 				continue
 			}
-
-			idx := i % pattern
-
-			if colors[idx] != 0 && colors[idx] != target[i] {
-				valid = false
-				break
+			if c := colors[i%p]; c != 0 && c != s[i] {
+				continue next
 			}
-
-			colors[idx] = target[i]
+			colors[i%p] = s[i]
 		}
 
-		if valid {
-			return pattern
-		}
+		return p
 	}
 
-	return n
+	return len(s)
 }

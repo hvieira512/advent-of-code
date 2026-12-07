@@ -9,136 +9,57 @@ import (
 	"github.com/hvieira512/advent-of-code-2026/utils"
 )
 
-type ButtonType uint8
+func main() {
+	buttons := parse(strings.Join(utils.ReadLines("input.txt"), " "))
 
-const (
-	Append ButtonType = iota
-	Multiply
-	Divide
-	Replace
-	Oct
-	Backspace
-)
-
-type Button struct {
-	kind ButtonType
-	a, b int64
+	fmt.Println("Part 1:", solve(buttons, 3, math.MaxInt))
+	fmt.Println("Part 2:", solve(buttons, math.MaxInt, 9999))
 }
 
-func parse(lines []string) ([]Button, error) {
-	var buttons []Button
+func atoi(s string) int {
+	n, _ := strconv.Atoi(s)
+	return n
+}
 
-	for _, line := range lines {
-		for token := range strings.FieldsSeq(line) {
-			token = strings.Trim(token, "[]")
+func parse(line string) []func(int) int {
+	var buttons []func(int) int
 
-			var (
-				btn Button
-				err error
-			)
+	for token := range strings.FieldsSeq(line) {
+		token = strings.Trim(token, "[]")
+		from, to, replace := strings.Cut(token, "->")
 
-			switch {
-			case token == "oct":
-				btn.kind = Oct
-
-			case token == "bksp":
-				btn.kind = Backspace
-
-			case strings.HasPrefix(token, "*"):
-				btn.kind = Multiply
-				btn.a, err = strconv.ParseInt(token[1:], 10, 64)
-
-			case strings.HasPrefix(token, "/"):
-				btn.kind = Divide
-				btn.a, err = strconv.ParseInt(token[1:], 10, 64)
-
-			case strings.Contains(token, "->"):
-				parts := strings.SplitN(token, "->", 2)
-
-				btn.kind = Replace
-				btn.a, err = strconv.ParseInt(parts[0], 10, 64)
-				if err == nil {
-					btn.b, err = strconv.ParseInt(parts[1], 10, 64)
-				}
-
-			default:
-				btn.kind = Append
-				btn.a, err = strconv.ParseInt(token, 10, 64)
-			}
-
-			if err != nil {
-				return nil, fmt.Errorf("invalid button %q: %w", token, err)
-			}
-
-			buttons = append(buttons, btn)
+		switch {
+		case token == "oct":
+			buttons = append(buttons, func(v int) int { return atoi(strconv.FormatInt(int64(v), 8)) })
+		case token == "bksp":
+			buttons = append(buttons, func(v int) int { return v / 10 })
+		case token[0] == '*':
+			n := atoi(token[1:])
+			buttons = append(buttons, func(v int) int { return v * n })
+		case token[0] == '/':
+			n := atoi(token[1:])
+			buttons = append(buttons, func(v int) int { return v / n })
+		case replace:
+			buttons = append(buttons, func(v int) int { return atoi(strings.ReplaceAll(strconv.Itoa(v), from, to)) })
+		default:
+			buttons = append(buttons, func(v int) int { return atoi(strconv.Itoa(v) + token) })
 		}
 	}
 
-	return buttons, nil
+	return buttons
 }
 
-func digits(v int64) int64 {
-	pow := int64(10)
+func solve(buttons []func(int) int, presses, limit int) int {
+	seen := map[int]bool{0: true}
+	current := []int{0}
 
-	for v >= 10 {
-		v /= 10
-		pow *= 10
-	}
-
-	return pow
-}
-
-func apply(value int64, btn Button) int64 {
-	switch btn.kind {
-	case Append:
-		if value == 0 {
-			return btn.a
-		}
-		return value*digits(btn.a) + btn.a
-
-	case Multiply:
-		return value * btn.a
-
-	case Divide:
-		return value / btn.a
-
-	case Replace:
-		s := strconv.FormatInt(value, 10)
-		s = strings.ReplaceAll(s,
-			strconv.FormatInt(btn.a, 10),
-			strconv.FormatInt(btn.b, 10))
-
-		result, _ := strconv.ParseInt(s, 10, 64)
-		return result
-
-	case Oct:
-		s := strconv.FormatInt(value, 8)
-		result, _ := strconv.ParseInt(s, 10, 64)
-		return result
-
-	case Backspace:
-		return value / 10
-	}
-
-	return value
-}
-
-func solve(buttons []Button, presses int, limit int64) int64 {
-	reachable := map[int64]struct{}{0: {}}
-	current := []int64{0}
-
-	for step := 0; step < presses && len(current) > 0; step++ {
-		var next []int64
+	for ; presses > 0 && len(current) > 0; presses-- {
+		var next []int
 
 		for _, value := range current {
-			for _, btn := range buttons {
-				result := apply(value, btn)
-				if result > limit {
-					continue
-				}
-
-				if _, seen := reachable[result]; !seen {
-					reachable[result] = struct{}{}
+			for _, press := range buttons {
+				if result := press(value); result <= limit && !seen[result] {
+					seen[result] = true
 					next = append(next, result)
 				}
 			}
@@ -147,20 +68,10 @@ func solve(buttons []Button, presses int, limit int64) int64 {
 		current = next
 	}
 
-	var sum int64
-	for value := range reachable {
+	sum := 0
+	for value := range seen {
 		sum += value
 	}
 
 	return sum
-}
-
-func main() {
-	buttons, err := parse(utils.ReadLines("input.txt"))
-	if err != nil {
-		panic(err)
-	}
-
-	fmt.Println("Part 1:", solve(buttons, 3, math.MaxInt64))
-	fmt.Println("Part 2:", solve(buttons, math.MaxInt, 9999))
 }

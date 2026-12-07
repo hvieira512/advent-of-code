@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"math"
-	"strconv"
 	"strings"
 
 	"github.com/hvieira512/advent-of-code-2026/utils"
@@ -18,26 +17,10 @@ type equation struct {
 func main() {
 	locations := solve(utils.ReadLines("input.txt"))
 
-	fmt.Println("Part 1:", format(locations, "SHOVEL"))
-	fmt.Println("Part 2:", format(locations, "X"))
-}
-
-func format(locations map[string][2]float64, name string) string {
-	p, ok := locations[name]
-	x, y := math.Round(p[0]), math.Round(p[1])
-
-	if !ok || math.Abs(x-p[0]) > 1e-6 || math.Abs(y-p[1]) > 1e-6 {
-		panic(fmt.Sprintf("%s has no integer location: %v", name, p))
+	for part, name := range []string{"SHOVEL", "X"} {
+		p := locations[name]
+		fmt.Printf("Part %d: %.0f,%.0f\n", part+1, p[0], p[1])
 	}
-
-	return fmt.Sprintf("%d,%d", int(x), int(y))
-}
-
-func coords(s string) [2]float64 {
-	a, b, _ := strings.Cut(s, ",")
-	x, _ := strconv.Atoi(a)
-	y, _ := strconv.Atoi(b)
-	return [2]float64{float64(x), float64(y)}
 }
 
 func parse(line string) equation {
@@ -46,14 +29,14 @@ func parse(line string) equation {
 
 	switch f[2] {
 	case "at":
-		eq.rhs = coords(f[3])
+		fmt.Sscanf(f[3], "%f,%f", &eq.rhs[0], &eq.rhs[1])
 	case "between":
 		eq.coef[f[0]] = 2
 		eq.coef[f[3]]--
 		eq.coef[f[5]]--
 	default:
 		eq.coef[f[4]]--
-		eq.rhs = coords(f[2])
+		fmt.Sscanf(f[2], "%f,%f", &eq.rhs[0], &eq.rhs[1])
 	}
 
 	return eq
@@ -61,12 +44,10 @@ func parse(line string) equation {
 
 func (a *equation) subtract(b equation, k float64) {
 	for name, c := range b.coef {
-		a.coef[name] -= k * c
-		if math.Abs(a.coef[name]) < 1e-9 {
+		if a.coef[name] -= k * c; math.Abs(a.coef[name]) < 1e-9 {
 			delete(a.coef, name)
 		}
 	}
-
 	for i := range a.rhs {
 		a.rhs[i] -= k * b.rhs[i]
 	}
@@ -84,15 +65,14 @@ func solve(lines []string) map[string][2]float64 {
 			}
 		}
 
-		if len(eq.coef) == 0 {
-			continue
-		}
-
 		var pivot string
 		for name, c := range eq.coef {
 			if pivot == "" || math.Abs(c) > math.Abs(eq.coef[pivot]) {
 				pivot = name
 			}
+		}
+		if pivot == "" {
+			continue
 		}
 
 		k := eq.coef[pivot]
@@ -108,7 +88,6 @@ func solve(lines []string) map[string][2]float64 {
 				p.subtract(eq, c)
 			}
 		}
-
 		pivots[pivot] = &eq
 	}
 

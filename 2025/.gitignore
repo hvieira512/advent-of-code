@@ -28,4 +28,3 @@ go.work.sum
 *.txt
 #**/example.txt
 #**/input.txt
-go.mod

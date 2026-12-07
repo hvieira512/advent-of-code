@@ -1,134 +1,51 @@
 package main
 
 import (
-	"container/list"
 	"fmt"
-	"slices"
-	"strconv"
-	"strings"
+	"sort"
 
 	"github.com/hvieira512/aoc2024/cmd/utils"
 )
 
-const (
-	GridSize = 70
-	Filename = "input"
-	Bytes    = 1024
-)
+const size, fallen = 70, 1024
 
-func partTwo(grid [][2]int) [2]int {
-	isConnected := func(n int) bool {
-		binaryGrid := make([][]int, GridSize+1)
-		for i := range binaryGrid {
-			binaryGrid[i] = make([]int, GridSize+1)
-		}
-
-		for i := 0; i < n; i++ {
-			c, r := grid[i][0], grid[i][1]
-			binaryGrid[r][c] = 1
-		}
-
-		q := list.New()
-		q.PushBack([2]int{0, 0})
-		seen := map[[2]int]bool{{0, 0}: true}
-
-		for q.Len() > 0 {
-			elem := q.Front()
-			q.Remove(elem)
-			curr := elem.Value.([2]int)
-			r, c := curr[0], curr[1]
-
-			directions := [][2]int{{1, 0}, {-1, 0}, {0, -1}, {0, 1}}
-
-			for _, dir := range directions {
-				nr, nc := r+dir[0], c+dir[1]
-
-				if nr < 0 || nc < 0 || nr > GridSize || nc > GridSize {
-					continue
-				}
-
-				if binaryGrid[nr][nc] == 1 || seen[[2]int{nr, nc}] {
-					continue
-				}
-
-				if nr == GridSize && nc == GridSize {
-					return true
-				}
-
-				seen[[2]int{nr, nc}] = true
-				q.PushBack([2]int{nr, nc})
-			}
-		}
-		return false
-	}
-
-	lo, hi := 0, len(grid)-1
-
-	for lo < hi {
-		mi := (lo + hi) / 2
-		if isConnected(mi + 1) {
-			lo = mi + 1
-		} else {
-			hi = mi
-		}
-	}
-
-	return [2]int{grid[lo][1], grid[lo][0]}
-}
-
-func partOne(grid [][2]int) int {
-	grid = grid[:Bytes]
-
-	queue := list.New()
-	queue.PushBack([3]int{0, 0, 0})
-
-	visited := map[[2]int]bool{{0, 0}: true}
-
-	for queue.Len() > 0 {
-		elem := queue.Front()
-		queue.Remove(elem)
-		curr := elem.Value.([3]int)
-		r, c, d := curr[0], curr[1], curr[2]
-
-		for _, dir := range [][2]int{{1, 0}, {0, 1}, {-1, 0}, {0, -1}} {
-			nr, nc := r+dir[0], c+dir[1]
-
-			if nr < 0 || nc < 0 || nr > GridSize || nc > GridSize ||
-				slices.Contains(grid, [2]int{nr, nc}) ||
-				visited[[2]int{nr, nc}] {
-				continue
-			}
-
-			if nr == GridSize && nc == GridSize {
-				return d + 1
-			}
-
-			visited[[2]int{nr, nc}] = true
-			queue.PushBack([3]int{nr, nc, d + 1})
-		}
-	}
-
-	return -1
-}
-
-func parseInput(lines []string) [][2]int {
-	grid := [][2]int{}
-
-	for _, line := range lines {
-		parts := strings.Split(line, ",")
-		x, _ := strconv.Atoi(parts[0])
-		y, _ := strconv.Atoi(parts[1])
-		grid = append(grid, [2]int{y, x})
-	}
-
-	return grid
-}
+type point struct{ x, y int }
 
 func main() {
-	lines, _ := utils.Strings("cmd/day18/" + Filename + ".txt")
-	utils.RenderDayHeader(18)
-	grid := parseInput(lines)
+	var bytes []point
+	for _, line := range utils.Lines("cmd/day18/input.txt") {
+		var p point
+		fmt.Sscanf(line, "%d,%d", &p.x, &p.y)
+		bytes = append(bytes, p)
+	}
 
-	fmt.Printf("Part One: %v\n", partOne(grid))
-	fmt.Printf("Part Two: %v\n", partTwo(grid))
+	blocked := sort.Search(len(bytes), func(n int) bool { return steps(bytes[:n+1]) < 0 })
+
+	fmt.Println("Part 1:", steps(bytes[:fallen]))
+	fmt.Printf("Part 2: %d,%d\n", bytes[blocked].x, bytes[blocked].y)
+}
+
+func steps(bytes []point) int {
+	seen := map[point]bool{{0, 0}: true}
+	for _, b := range bytes {
+		seen[b] = true
+	}
+
+	queue := []point{{0, 0}}
+	for d := 0; len(queue) > 0; d++ {
+		var next []point
+		for _, p := range queue {
+			if p == (point{size, size}) {
+				return d
+			}
+			for _, n := range []point{{p.x + 1, p.y}, {p.x - 1, p.y}, {p.x, p.y + 1}, {p.x, p.y - 1}} {
+				if n.x >= 0 && n.y >= 0 && n.x <= size && n.y <= size && !seen[n] {
+					seen[n] = true
+					next = append(next, n)
+				}
+			}
+		}
+		queue = next
+	}
+	return -1
 }

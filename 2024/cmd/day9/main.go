@@ -2,139 +2,70 @@ package main
 
 import (
 	"fmt"
-	"strconv"
+	"strings"
 
 	"github.com/hvieira512/aoc2024/cmd/utils"
 )
 
+type span struct{ pos, size int }
+
 func main() {
-	utils.RenderDayHeader(9)
-	lines, _ := utils.Strings("cmd/day9/input.txt")
-	diskmap := lines[0]
+	diskmap := strings.TrimSpace(utils.Lines("cmd/day9/input.txt")[0])
 
-	fmt.Printf("Part 1: %v\n", partOne(diskmap))
-	fmt.Printf("Part 2: %v\n", partTwo(diskmap))
-}
-
-func partOne(diskmap string) int {
-	disk := getDisk(diskmap)
-	blanks := getBlanks(disk)
-	disk = ampiphod(disk, blanks)
-
-	return checksum(disk)
-}
-
-func checksum(disk []int) int {
-	sum := 0
-
-	for i, x := range disk {
-		sum += i * x
+	var disk []int
+	var files, blanks []span
+	for i, ch := range diskmap {
+		n := int(ch - '0')
+		id := -1
+		if i%2 == 0 {
+			id = i / 2
+			files = append(files, span{len(disk), n})
+		} else if n > 0 {
+			blanks = append(blanks, span{len(disk), n})
+		}
+		for range n {
+			disk = append(disk, id)
+		}
 	}
 
+	fmt.Println("Part 1:", compact(disk))
+	fmt.Println("Part 2:", defrag(files, blanks))
+}
+
+func compact(disk []int) int {
+	sum := 0
+	for i, j := 0, len(disk)-1; i <= j; i++ {
+		for disk[i] == -1 && i < j {
+			if disk[j] != -1 {
+				disk[i], disk[j] = disk[j], -1
+			}
+			j--
+		}
+		if disk[i] != -1 {
+			sum += i * disk[i]
+		}
+	}
 	return sum
 }
 
-func ampiphod(disk []int, blanks []int) []int {
-	for _, i := range blanks {
-		for len(disk) > 0 && disk[len(disk)-1] == -1 {
-			disk = disk[:len(disk)-1]
-		}
-		if len(disk) <= i {
-			break
-		}
-		disk[i] = disk[len(disk)-1]
-		disk = disk[:len(disk)-1]
-	}
-	return disk
-}
-
-func getBlanks(filesystem []int) []int {
-	blanks := []int{}
-	for i, x := range filesystem {
-		if x == -1 {
-			blanks = append(blanks, i)
-		}
-	}
-	return blanks
-}
-
-func getDisk(diskmap string) []int {
-	filesystem := []int{}
-	fileID := 0
-
-	for i, char := range diskmap {
-		x, _ := strconv.Atoi(string(char))
-		if i%2 == 0 {
-			for range x {
-				filesystem = append(filesystem, fileID)
-			}
-			fileID++
-		} else {
-			for range x {
-				filesystem = append(filesystem, -1)
-			}
-		}
-	}
-	return filesystem
-}
-
-// part two
-func partTwo(diskmap string) int {
-	files := map[int][2]int{}
-	blanks := [][2]int{}
-
-	fid := 0
-	pos := 0
-
-	for i, char := range diskmap {
-		x, err := strconv.Atoi(string(char))
-		if err != nil {
-			panic(err)
-		}
-
-		if i%2 == 0 {
-			if x == 0 {
-				panic("bro what, this shouldn't be there")
-			}
-			files[fid] = [2]int{pos, x}
-			fid++
-		} else {
-			if x != 0 {
-				blanks = append(blanks, [2]int{pos, x})
-			}
-		}
-		pos += x
-	}
-
-	for fid > 0 {
-		fid--
-		pos, size := files[fid][0], files[fid][1]
-		for i, blank := range blanks {
-			start, length := blank[0], blank[1]
-			if start >= pos {
+func defrag(files, blanks []span) int {
+	sum := 0
+	for id := len(files) - 1; id >= 0; id-- {
+		f := &files[id]
+		for i, b := range blanks {
+			if b.pos >= f.pos {
 				blanks = blanks[:i]
 				break
 			}
-			if size <= length {
-				files[fid] = [2]int{start, size}
-				if size == length {
-					blanks = append(blanks[:i], blanks[i+1:]...)
-				} else {
-					blanks[i] = [2]int{start + size, length - size}
-				}
+			if f.size <= b.size {
+				f.pos = b.pos
+				blanks[i] = span{b.pos + f.size, b.size - f.size}
 				break
 			}
 		}
-	}
-
-	total := 0
-	for fid, file := range files {
-		fmt.Println(fid, file)
-		pos, size := file[0], file[1]
-		for x := pos; x < pos+size; x++ {
-			total += fid * x
+		for x := f.pos; x < f.pos+f.size; x++ {
+			sum += id * x
 		}
 	}
-
-	return total
+	return sum
 }

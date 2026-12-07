@@ -3,191 +3,96 @@ package main
 import (
 	"container/heap"
 	"fmt"
+	"math"
 
 	"github.com/hvieira512/aoc2024/cmd/utils"
 )
 
-const (
-	Filename = "input"
-)
+type state struct{ r, c, dr, dc int }
 
-type State struct{ Cost, Row, Col, DR, DC int }
-type PriorityQueue []*State
-
-func (pq PriorityQueue) Len() int            { return len(pq) }
-func (pq PriorityQueue) Less(i, j int) bool  { return pq[i].Cost < pq[j].Cost }
-func (pq PriorityQueue) Swap(i, j int)       { pq[i], pq[j] = pq[j], pq[i] }
-func (pq *PriorityQueue) Push(x interface{}) { *pq = append(*pq, x.(*State)) }
-func (pq *PriorityQueue) Pop() interface{} {
-	old := *pq
-	n := len(old)
-	item := old[n-1]
-	*pq = old[:n-1]
-	return item
+type item struct {
+	cost int
+	state
 }
 
-func getChar(grid [][]rune) (int, int) {
-	rows, cols := len(grid), len(grid[0])
+type queue []item
 
-	for r := 0; r < rows; r++ {
-		for c := 0; c < cols; c++ {
-			if grid[r][c] == 'S' {
-				return r, c
-			}
-		}
-	}
-
-	return -1, -1
-}
-
-func partOne(grid [][]rune) int {
-	sr, sc := getChar(grid)
-	rows, cols := len(grid), len(grid[0])
-
-	pq := &PriorityQueue{}
-	heap.Init(pq)
-	heap.Push(pq, &State{Cost: 0, Row: sr, Col: sc, DR: 0, DC: 1})
-	seen := map[[4]int]bool{{sr, sc, 0, 1}: true}
-
-	for pq.Len() > 0 {
-		curr := heap.Pop(pq).(*State)
-		cost, r, c, dr, dc := curr.Cost, curr.Row, curr.Col, curr.DR, curr.DC
-
-		if grid[r][c] == 'E' {
-			return cost
-		}
-
-		moves := []struct {
-			NewCost, NR, NC, NDR, NDC int
-		}{
-			{cost + 1, r + dr, c + dc, dr, dc},
-			{cost + 1000, r, c, dc, -dr},
-			{cost + 1000, r, c, -dc, dr},
-		}
-
-		for _, move := range moves {
-			nr, nc := move.NR, move.NC
-
-			if nr < 0 || nc < 0 || nr >= rows || nc >= cols || grid[nr][nc] == '#' {
-				continue
-			}
-
-			state := [4]int{nr, nc, move.NDR, move.NDC}
-			if seen[state] {
-				continue
-			}
-			seen[state] = true
-			heap.Push(pq, &State{
-				Cost: move.NewCost,
-				Row:  nr,
-				Col:  nc,
-				DR:   move.NDR,
-				DC:   move.NDC,
-			})
-		}
-	}
-
-	return -1
-}
-
-func partTwo(grid [][]rune) int {
-	sr, sc := getChar(grid)
-	rows, cols := len(grid), len(grid[0])
-
-	pq := &PriorityQueue{}
-	heap.Init(pq)
-	heap.Push(pq, &State{Cost: 0, Row: sr, Col: sc, DR: 0, DC: 1})
-
-	lowestCost := make(map[[4]int]int)
-	lowestCost[[4]int{sr, sc, 0, 1}] = 0
-
-	backtrack := make(map[[4]int][][4]int)
-	bestCost := int(^uint(0) >> 1) // max int value
-	endStates := make(map[[4]int]bool)
-
-	for pq.Len() > 0 {
-		curr := heap.Pop(pq).(*State)
-		cost, r, c, dr, dc := curr.Cost, curr.Row, curr.Col, curr.DR, curr.DC
-
-		if cost > lowestCost[[4]int{r, c, dr, dc}] {
-			continue
-		}
-		if grid[r][c] == 'E' {
-			if cost > bestCost {
-				break
-			}
-			bestCost = cost
-			endStates[[4]int{r, c, dr, dc}] = true
-		}
-
-		moves := [][5]int{
-			{cost + 1, r + dr, c + dc, dr, dc},
-			{cost + 1000, r, c, dc, -dr},
-			{cost + 1000, r, c, -dc, dr},
-		}
-
-		for _, move := range moves {
-			newCost, nr, nc, ndr, ndc := move[0], move[1], move[2], move[3], move[4]
-
-			if nr < 0 || nc < 0 || nr >= rows || nc >= cols || grid[nr][nc] == '#' {
-				continue
-			}
-
-			state := [4]int{nr, nc, ndr, ndc}
-			lowest, exists := lowestCost[state]
-			if !exists {
-				lowest = int(^uint(0) >> 1) // max int value
-			}
-
-			if newCost > lowest {
-				continue
-			}
-			if newCost < lowest {
-				backtrack[state] = [][4]int{}
-				lowestCost[state] = newCost
-			}
-			backtrack[state] = append(backtrack[state], [4]int{r, c, dr, dc})
-			heap.Push(pq, &State{Cost: newCost, Row: nr, Col: nc, DR: ndr, DC: ndc})
-		}
-	}
-
-	states := []([4]int){}
-	seen := make(map[[4]int]bool)
-
-	for state := range endStates {
-		states = append(states, state)
-		seen[state] = true
-	}
-
-	for len(states) > 0 {
-		key := states[0]
-		states = states[1:]
-
-		for _, last := range backtrack[key] {
-			if seen[last] {
-				continue
-			}
-			seen[last] = true
-			states = append(states, last)
-		}
-	}
-
-	// Count unique grid cells in seen states
-	uniqueCells := make(map[[2]int]bool)
-	for state := range seen {
-		uniqueCells[[2]int{state[0], state[1]}] = true
-	}
-
-	return len(uniqueCells)
+func (q queue) Len() int           { return len(q) }
+func (q queue) Less(i, j int) bool { return q[i].cost < q[j].cost }
+func (q queue) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
+func (q *queue) Push(x any)        { *q = append(*q, x.(item)) }
+func (q *queue) Pop() any {
+	old := *q
+	x := old[len(old)-1]
+	*q = old[:len(old)-1]
+	return x
 }
 
 func main() {
-	grid, err := utils.Runes("cmd/day16/" + Filename + ".txt")
-	if err != nil {
-		fmt.Println("Error reading grid:", err)
-		return
+	grid := utils.Lines("cmd/day16/input.txt")
+	var start state
+	for r, row := range grid {
+		for c := range row {
+			if row[c] == 'S' {
+				start = state{r, c, 0, 1}
+			}
+		}
 	}
 
-	fmt.Printf("Part 1: %v\n", partOne(grid))
-	fmt.Printf("Part 2: %v\n", partTwo(grid))
+	lowest := map[state]int{start: 0}
+	from := map[state][]state{}
+	best := math.MaxInt
+	var ends []state
+
+	q := &queue{{0, start}}
+	for q.Len() > 0 {
+		cur := heap.Pop(q).(item)
+		s := cur.state
+		if cur.cost > lowest[s] {
+			continue
+		}
+		if grid[s.r][s.c] == 'E' {
+			if cur.cost > best {
+				break
+			}
+			best = cur.cost
+			ends = append(ends, s)
+		}
+
+		for _, n := range []item{
+			{cur.cost + 1, state{s.r + s.dr, s.c + s.dc, s.dr, s.dc}},
+			{cur.cost + 1000, state{s.r, s.c, s.dc, -s.dr}},
+			{cur.cost + 1000, state{s.r, s.c, -s.dc, s.dr}},
+		} {
+			if grid[n.r][n.c] == '#' {
+				continue
+			}
+			l, ok := lowest[n.state]
+			if ok && n.cost > l {
+				continue
+			}
+			if !ok || n.cost < l {
+				lowest[n.state] = n.cost
+				from[n.state] = nil
+			}
+			from[n.state] = append(from[n.state], s)
+			heap.Push(q, n)
+		}
+	}
+
+	seen := map[state]bool{}
+	tiles := map[[2]int]bool{}
+	for len(ends) > 0 {
+		s := ends[len(ends)-1]
+		ends = ends[:len(ends)-1]
+		if seen[s] {
+			continue
+		}
+		seen[s] = true
+		tiles[[2]int{s.r, s.c}] = true
+		ends = append(ends, from[s]...)
+	}
+
+	fmt.Println("Part 1:", best)
+	fmt.Println("Part 2:", len(tiles))
 }

@@ -2,156 +2,59 @@ package main
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/hvieira512/aoc2024/cmd/utils"
 )
 
+type point struct{ r, c int }
+
+var dirs = []point{{-1, 0}, {0, 1}, {1, 0}, {0, -1}}
+
 func main() {
-	utils.RenderDayHeader(12)
-	grid, _ := utils.Runes("cmd/day12/input.txt")
-	n := len(grid)
-	regions := getRegions(grid, n)
-
-	fmt.Printf("Part 1: %v\n", partOne(regions))
-	fmt.Printf("Part 2: %v\n", partTwo(regions))
-}
-
-func partOne(regions [][][2]int) int {
-	result := 0
-
-	for _, region := range regions {
-		result += len(region) * getRegionPerimeter(region)
-	}
-
-	return result
-}
-
-func getRegionPerimeter(region [][2]int) int {
-	perimeter := 0
-	directions := [][2]int{
-		{0, -1}, {0, 1},
-		{1, 0}, {-1, 0},
-	}
-
-	for _, cell := range region {
-		perimeter += 4
-		for _, dir := range directions {
-			nr, nc := cell[0]+dir[0], cell[1]+dir[1]
-			if slices.Contains(region, [2]int{nr, nc}) {
-				perimeter--
-			}
+	grid := utils.Lines("cmd/day12/input.txt")
+	plant := func(p point) byte {
+		if p.r < 0 || p.c < 0 || p.r >= len(grid) || p.c >= len(grid[0]) {
+			return 0
 		}
+		return grid[p.r][p.c]
 	}
 
-	return perimeter
-}
-
-func getRegions(grid [][]rune, n int) [][][2]int {
-	regions := [][][2]int{}
-	seen := map[[2]int]bool{}
-	directions := [][2]int{
-		{-1, 0}, {1, 0},
-		{0, -1}, {0, 1},
-	}
-
-	for r := range n {
-		for c := range n {
-			if seen[[2]int{r, c}] {
+	seen := map[point]bool{}
+	p1, p2 := 0, 0
+	for r, row := range grid {
+		for c := range row {
+			start := point{r, c}
+			if seen[start] {
 				continue
 			}
+			seen[start] = true
 
-			seen[[2]int{r, c}] = true
-			region := [][2]int{{r, c}}
-			queue := [][2]int{{r, c}}
-			letter := grid[r][c]
-
-			for len(queue) > 0 {
-				cr, cc := queue[0][0], queue[0][1]
-				queue = queue[1:]
-
-				for _, dir := range directions {
-					nr, nc := cr+dir[0], cc+dir[1]
-
-					if !utils.InBoundsGrid(nr, nc, n) {
-						continue
+			area, perimeter, corners := 0, 0, 0
+			for queue := []point{start}; len(queue) > 0; queue = queue[1:] {
+				p := queue[0]
+				area++
+				for i, d := range dirs {
+					n := point{p.r + d.r, p.c + d.c}
+					e := dirs[(i+1)%4]
+					same := plant(n) == row[c]
+					sameE := plant(point{p.r + e.r, p.c + e.c}) == row[c]
+					sameDiag := plant(point{n.r + e.r, n.c + e.c}) == row[c]
+					if (!same && !sameE) || (same && sameE && !sameDiag) {
+						corners++
 					}
-
-					if grid[nr][nc] != letter {
-						continue
+					if !same {
+						perimeter++
+					} else if !seen[n] {
+						seen[n] = true
+						queue = append(queue, n)
 					}
-
-					if seen[[2]int{nr, nc}] {
-						continue
-					}
-
-					seen[[2]int{nr, nc}] = true
-					region = append(region, [2]int{nr, nc})
-					queue = append(queue, [2]int{nr, nc})
 				}
 			}
-			regions = append(regions, region)
+			p1 += area * perimeter
+			p2 += area * corners
 		}
 	}
 
-	return regions
-}
-
-func partTwo(regions [][][2]int) int {
-	result := 0
-
-	for _, region := range regions {
-		result += len(region) * sides(region)
-	}
-
-	return result
-}
-
-func sides(region [][2]int) int {
-	cornerCandidates := map[[2]float64]struct{}{}
-
-	// convert region to float64 for later calcs
-	reg := [][2]float64{}
-	for _, cell := range region {
-		cr, cc := float64(cell[0]), float64(cell[1])
-		reg = append(reg, [2]float64{cr, cc})
-	}
-
-	for _, r := range reg {
-		for _, offset := range [][2]float64{
-			{-0.5, -0.5}, {0.5, -0.5}, {0.5, 0.5}, {-0.5, 0.5},
-		} {
-			cornerCandidates[[2]float64{r[0] + offset[0], r[1] + offset[1]}] = struct{}{}
-		}
-	}
-
-	corners := 0
-	for corner := range cornerCandidates {
-		config := [4]bool{
-			slices.Contains(reg, [2]float64{corner[0] - 0.5, corner[1] - 0.5}),
-			slices.Contains(reg, [2]float64{corner[0] + 0.5, corner[1] - 0.5}),
-			slices.Contains(reg, [2]float64{corner[0] + 0.5, corner[1] + 0.5}),
-			slices.Contains(reg, [2]float64{corner[0] - 0.5, corner[1] + 0.5}),
-		}
-
-		number := 0
-		for _, c := range config {
-			if c {
-				number++
-			}
-		}
-
-		switch number {
-		case 1:
-			corners++
-		case 2:
-			if (config[0] && !config[1] && config[2] && !config[3]) || (!config[0] && config[1] && !config[2] && config[3]) {
-				corners += 2
-			}
-		case 3:
-			corners++
-		}
-	}
-
-	return corners
+	fmt.Println("Part 1:", p1)
+	fmt.Println("Part 2:", p2)
 }

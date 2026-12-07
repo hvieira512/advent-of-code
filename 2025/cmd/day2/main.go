@@ -5,75 +5,43 @@ import (
 	"strconv"
 	"strings"
 
-	u "github.com/hvieira512/aoc2025/cmd/utils"
+	"github.com/hvieira512/aoc2025/cmd/utils"
 )
 
-func invalid(s string) bool {
-	n := len(s)
-	if n%2 != 0 {
-		return false
-	}
+func main() {
+	part1, part2 := 0, 0
 
-	half := n / 2
-	return s[:half] == s[half:]
-}
+	for r := range strings.SplitSeq(utils.ReadLines("cmd/day2/input.txt")[0], ",") {
+		var lo, hi int
+		fmt.Sscanf(r, "%d-%d", &lo, &hi)
 
-func secondInvalid(s string) bool {
-    n := len(s)
-
-    for size := 1; size <= n/2; size++ {
-        if n%size != 0 {
-            continue
-        }
-
-        block := s[:size]
-        valid := true
-
-        for i := 0; i < n; i += size {
-            if s[i:i+size] != block {
-                valid = false
-                break
-            }
-        }
-
-        if valid {
-            return true
-        }
-    }
-
-    return false
-}
-
-
-func solve(data []string, isInvalid func(string) bool) int {
-	total := 0
-
-	for _, row := range data {
-		row = strings.TrimSpace(row)
-		ranges := strings.SplitSeq(row, ",")
-
-		for part := range ranges {
-			part = strings.TrimSpace(part)
-			ids := strings.Split(part, "-")
-
-			firstId, _ := strconv.Atoi(ids[0])
-			lastId, _ := strconv.Atoi(ids[1])
-
-			for i := firstId; i <= lastId; i++ {
-				if isInvalid(strconv.Itoa(i)) {
-					total += i
+		for id := lo; id <= hi; id++ {
+			s := strconv.Itoa(id)
+			if repeats(s, 2) {
+				part1 += id
+			}
+			for k := 2; k <= len(s); k++ {
+				if repeats(s, k) {
+					part2 += id
+					break
 				}
 			}
 		}
 	}
 
-	return total
+	fmt.Println("Part 1:", part1)
+	fmt.Println("Part 2:", part2)
 }
 
-
-
-func main() {
-	data, _ := u.Strings("cmd/day2/input.txt")
-	fmt.Printf("Part 1: %v\n", solve(data, invalid))
-	fmt.Printf("Part 2: %v\n", solve(data, secondInvalid))
+func repeats(s string, k int) bool {
+	n := len(s) / k
+	if len(s)%k != 0 {
+		return false
+	}
+	for i := n; i < len(s); i += n {
+		if s[i:i+n] != s[:n] {
+			return false
+		}
+	}
+	return true
 }

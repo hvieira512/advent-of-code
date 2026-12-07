@@ -1,98 +1,44 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
-	"sort"
+	"slices"
 	"strconv"
-	"strings"
 
-	u "github.com/hvieira512/aoc2025/cmd/utils"
+	"github.com/hvieira512/aoc2025/cmd/utils"
 )
 
-func getData(data []string) ([][]int, []int) {
-	freshRanges := [][]int{}
-	ids := []int{}
-
-	isRangeSection := true
-
-	for _, row := range data {
-		row = strings.TrimSpace(row)
-
-		if row == "" {
-			isRangeSection = false
-			continue
-		}
-
-		if isRangeSection {
-			parts := strings.Split(row, "-")
-			if len(parts) != 2 {
-				continue
-			}
-
-			start, _ := strconv.Atoi(parts[0])
-			end, _ := strconv.Atoi(parts[1])
-
-			freshRanges = append(freshRanges, []int{start, end})
-		} else {
-			id, _ := strconv.Atoi(row)
-			ids = append(ids, id)
-		}
-	}
-
-	return freshRanges, ids
-}
-
-func partOne(data []string) int {
-	total := 0
-
-	freshRanges, ids := getData(data)
-
-	for _, id := range ids {
-		for _, freshRange := range freshRanges {
-			if id >= freshRange[0] && id <= freshRange[1] {
-				total++
-				break
-			}
-		}
-	}
-
-	return total
-}
-
-func partTwo(data []string) int {
-	freshRanges, _ := getData(data)
-
-	sort.Slice(freshRanges, func(i, j int) bool {
-		return freshRanges[i][0] < freshRanges[j][0]
-	})
-
-	total := 0
-
-	currentStart := freshRanges[0][0]
-	currentEnd := freshRanges[0][1]
-
-	for i := 1; i < len(freshRanges); i++ {
-		start := freshRanges[i][0]
-		end := freshRanges[i][1]
-
-		if start <= currentEnd+1 {
-			if end > currentEnd {
-				currentEnd = end
-			}
-		} else {
-			total += currentEnd - currentStart + 1
-			currentStart = start
-			currentEnd = end
-		}
-	}
-
-	total += currentEnd - currentStart + 1
-
-	return total
-}
-
 func main() {
-	data, _ := u.Strings("cmd/day5/input.txt")
-	fmt.Printf("Part 1: %v\n", partOne(data))
-	fmt.Printf("Part 2: %v\n", partTwo(data))
+	lines := utils.ReadLines("cmd/day5/input.txt")
+	blank := slices.Index(lines, "")
+
+	ranges := make([][2]int, blank)
+	for i, line := range lines[:blank] {
+		fmt.Sscanf(line, "%d-%d", &ranges[i][0], &ranges[i][1])
+	}
+	slices.SortFunc(ranges, func(a, b [2]int) int { return cmp.Compare(a[0], b[0]) })
+
+	merged := ranges[:1]
+	for _, r := range ranges[1:] {
+		if last := &merged[len(merged)-1]; r[0] <= last[1]+1 {
+			last[1] = max(last[1], r[1])
+		} else {
+			merged = append(merged, r)
+		}
+	}
+
+	part1, part2 := 0, 0
+	for _, line := range lines[blank+1:] {
+		id, _ := strconv.Atoi(line)
+		if slices.ContainsFunc(merged, func(r [2]int) bool { return r[0] <= id && id <= r[1] }) {
+			part1++
+		}
+	}
+	for _, r := range merged {
+		part2 += r[1] - r[0] + 1
+	}
+
+	fmt.Println("Part 1:", part1)
+	fmt.Println("Part 2:", part2)
 }

@@ -3,84 +3,52 @@ package main
 import (
 	"fmt"
 
-	u "github.com/hvieira512/aoc2025/cmd/utils"
+	"github.com/hvieira512/aoc2025/cmd/utils"
 )
 
-func isPaperRollValid(data []string, x, y int) bool {
-	if data[x][y] != '@' || x < 0 || x >= len(data) || y < 0 || y >= len(data[x]) {
-		return false
+func main() {
+	var grid [][]byte
+	for _, line := range utils.ReadLines("cmd/day4/input.txt") {
+		grid = append(grid, []byte(line))
 	}
 
-	adjacent := 0
-	dirs := [][2]int{
-		{-1, -1}, {-1, 0}, {-1, 1},
-		{0, -1},           {0, 1},
-		{1, -1},  {1, 0},  {1, 1},
+	part1 := remove(grid)
+	part2 := part1
+	for n := remove(grid); n > 0; n = remove(grid) {
+		part2 += n
 	}
 
-	for _, dir := range dirs {
-		nextX, nextY := x+dir[0], y+dir[1]
-
-		if nextX < 0 || nextX >= len(data) || nextY < 0 || nextY >= len(data[nextX]) {
-			continue
-		}
-
-		if data[nextX][nextY] == '@' {
-			adjacent++
-		}
-	}
-
-	return adjacent < 4
+	fmt.Println("Part 1:", part1)
+	fmt.Println("Part 2:", part2)
 }
 
+func remove(grid [][]byte) int {
+	var cells [][2]int
 
-func partOne(data []string) int {
-	total := 0
-
-	for i := range data {
-		for j := range data[i] {
-			if isPaperRollValid(data, i, j) {
-				total++
+	for x := range grid {
+		for y := range grid[x] {
+			if grid[x][y] != '@' {
+				continue
 			}
-		}
-	}
 
-	return total
-}
-
-
-func partTwo(data []string) int {
-	total := 0
-
-	for {
-		removedThisRound := 0
-
-		for i := range data {
-			row := []byte(data[i])
-
-			for j := range row {
-				if isPaperRollValid(data, i, j) {
-					row[j] = '.'
-					total++
-					removedThisRound++
+			adjacent := -1
+			for nx := max(x-1, 0); nx <= min(x+1, len(grid)-1); nx++ {
+				for ny := max(y-1, 0); ny <= min(y+1, len(grid[nx])-1); ny++ {
+					if grid[nx][ny] == '@' {
+						adjacent++
+					}
 				}
 			}
 
-			data[i] = string(row)
-		}
-
-		if removedThisRound == 0 {
-			break
+			if adjacent < 4 {
+				cells = append(cells, [2]int{x, y})
+			}
 		}
 	}
 
-	return total
-}
+	for _, c := range cells {
+		grid[c[0]][c[1]] = '.'
+	}
 
-
-
-func main () {
-	data, _ := u.Strings("cmd/day4/input.txt")
-	fmt.Printf("Part 1: %v\n", partOne(data))
-	fmt.Printf("Part 2: %v\n", partTwo(data))
+	return len(cells)
 }

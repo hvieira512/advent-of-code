@@ -2,63 +2,34 @@ package main
 
 import (
 	"fmt"
-	"strings"
+	"strconv"
 
-	u "github.com/hvieira512/aoc2025/cmd/utils"
+	"github.com/hvieira512/aoc2025/cmd/utils"
 )
 
+func main() {
+	part1, part2 := 0, 0
+	for _, bank := range utils.ReadLines("cmd/day3/input.txt") {
+		part1 += joltage(bank, 2)
+		part2 += joltage(bank, 12)
+	}
 
-func getBankJoltageK(bank string, K int) int64 {
-	n := len(bank)
+	fmt.Println("Part 1:", part1)
+	fmt.Println("Part 2:", part2)
+}
 
-	digits := []byte(bank)
-	stack := make([]byte, 0, K)
+func joltage(bank string, k int) int {
+	stack := make([]byte, 0, k)
 
-	for i := range n {
-		for len(stack) > 0 && stack[len(stack)-1] < digits[i] && len(stack)-1+(n-i) >= K {
+	for i := range len(bank) {
+		for len(stack) > 0 && stack[len(stack)-1] < bank[i] && len(stack)-1+len(bank)-i >= k {
 			stack = stack[:len(stack)-1]
 		}
-
-		if len(stack) < K {
-			stack = append(stack, digits[i])
+		if len(stack) < k {
+			stack = append(stack, bank[i])
 		}
 	}
 
-	var result int64 = 0
-	for i := range K {
-		result = result*10 + int64(stack[i]-'0')
-	}
-
-	return result
-}
-
-
-func solve(data []string, getBankVoltage func(string) int64) int64 {
-	var total int64 = 0
-
-	for _, bank := range data {
-		bank = strings.TrimSpace(bank)
-		total += getBankVoltage(bank)
-	}
-
-	return total
-}
-
-
-func main() {
-	data, _ := u.Strings("cmd/day3/input.txt")
-
-	fmt.Printf(
-		"Part 1: %v\n",
-		solve(data, func(bank string) int64 {
-			return getBankJoltageK(bank, 2)
-		}),
-	)
-
-	fmt.Printf(
-		"Part 2: %v\n",
-		solve(data, func(bank string) int64 {
-			return getBankJoltageK(bank, 12)
-		}),
-	)
+	n, _ := strconv.Atoi(string(stack))
+	return n
 }

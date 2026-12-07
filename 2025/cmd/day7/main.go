@@ -9,21 +9,28 @@ import (
 
 func main() {
 	lines := utils.ReadLines("cmd/day7/input.txt")
-	beams := map[int]bool{strings.IndexByte(lines[0], 'S'): true}
+	beams := map[int]int{strings.IndexByte(lines[0], 'S'): 1}
 
 	splits := 0
 	for _, line := range lines[1:] {
-		next := map[int]bool{}
-		for x := range beams {
+		next := map[int]int{}
+		for x, n := range beams {
 			if line[x] == '^' {
 				splits++
-				next[x-1], next[x+1] = true, true
+				next[x-1] += n
+				next[x+1] += n
 			} else {
-				next[x] = true
+				next[x] += n
 			}
 		}
 		beams = next
 	}
 
+	timelines := 0
+	for _, n := range beams {
+		timelines += n
+	}
+
 	fmt.Println("Part 1:", splits)
+	fmt.Println("Part 2:", timelines)
 }

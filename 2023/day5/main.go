@@ -10,6 +10,7 @@ import (
 func main() {
 	lines := utils.ReadLines("input.txt")
 	_, s, _ := strings.Cut(lines[0], ":")
+	seeds := utils.Ints(s)
 
 	var maps [][][]int
 	for _, line := range lines[1:] {
@@ -20,20 +21,54 @@ func main() {
 		}
 	}
 
-	lowest := -1
-	for _, v := range utils.Ints(s) {
-		for _, m := range maps {
-			for _, r := range m {
-				if v >= r[1] && v < r[1]+r[2] {
-					v += r[0] - r[1]
-					break
-				}
-			}
-		}
-		if lowest < 0 || v < lowest {
-			lowest = v
+	var singles, ranges [][2]int
+	for i, seed := range seeds {
+		singles = append(singles, [2]int{seed, seed + 1})
+		if i%2 == 0 {
+			ranges = append(ranges, [2]int{seed, seed + seeds[i+1]})
 		}
 	}
 
-	fmt.Println("Part 1:", lowest)
+	fmt.Println("Part 1:", lowest(singles, maps))
+	fmt.Println("Part 2:", lowest(ranges, maps))
+}
+
+func lowest(ranges [][2]int, maps [][][]int) int {
+	for _, m := range maps {
+		var next [][2]int
+
+		for len(ranges) > 0 {
+			r := ranges[len(ranges)-1]
+			ranges = ranges[:len(ranges)-1]
+
+			mapped := false
+			for _, e := range m {
+				lo, hi := max(r[0], e[1]), min(r[1], e[1]+e[2])
+				if lo >= hi {
+					continue
+				}
+
+				next = append(next, [2]int{lo + e[0] - e[1], hi + e[0] - e[1]})
+				if r[0] < lo {
+					ranges = append(ranges, [2]int{r[0], lo})
+				}
+				if hi < r[1] {
+					ranges = append(ranges, [2]int{hi, r[1]})
+				}
+				mapped = true
+				break
+			}
+			if !mapped {
+				next = append(next, r)
+			}
+		}
+
+		ranges = next
+	}
+
+	best := ranges[0][0]
+	for _, r := range ranges {
+		best = min(best, r[0])
+	}
+	return best
 }

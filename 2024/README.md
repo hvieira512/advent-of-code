@@ -18,12 +18,12 @@ This year, I will be trying my best using Go, to learn more about the language.
 - [x] Day 12
 - [x] Day 13
 - [x] Day 14
-- [ ] Day 15
+- [x] Day 15
 - [x] Day 16
 - [x] Day 17
 - [x] Day 18
 - [x] Day 19
-- [ ] Day 20
+- [x] Day 20
 - [ ] Day 21
 - [ ] Day 22
 - [ ] Day 23

@@ -31,50 +31,65 @@ func ReadProgram(path string) []int {
 	return program
 }
 
-func Intcode(program []int, inputs ...int) []int {
-	mem := slices.Clone(program)
-	var outputs []int
+type Intcode struct {
+	mem []int
+	ip  int
+}
 
-	for i := 0; mem[i] != 99; {
-		op := mem[i] % 100
+func NewIntcode(program []int) *Intcode {
+	return &Intcode{mem: slices.Clone(program)}
+}
+
+func (c *Intcode) Halted() bool {
+	return c.mem[c.ip] == 99
+}
+
+func (c *Intcode) Run(inputs ...int) []int {
+	var outputs []int
+	b2i := func(b bool) int {
+		if b {
+			return 1
+		}
+		return 0
+	}
+
+	for !c.Halted() {
+		mem, i := c.mem, c.ip
 		param := func(n int) *int {
 			if mem[i]/[]int{100, 1000, 10000}[n-1]%10 == 1 {
 				return &mem[i+n]
 			}
 			return &mem[mem[i+n]]
 		}
-		b2i := func(b bool) int {
-			if b {
-				return 1
-			}
-			return 0
-		}
 
-		switch op {
+		switch op := mem[i] % 100; op {
 		case 1:
 			*param(3) = *param(1) + *param(2)
-			i += 4
+			c.ip += 4
 		case 2:
 			*param(3) = *param(1) * *param(2)
-			i += 4
+			c.ip += 4
 		case 3:
+			if len(inputs) == 0 {
+				return outputs
+			}
 			*param(1), inputs = inputs[0], inputs[1:]
-			i += 2
+			c.ip += 2
 		case 4:
 			outputs = append(outputs, *param(1))
-			i += 2
+			c.ip += 2
 		case 5, 6:
 			if (*param(1) != 0) == (op == 5) {
-				i = *param(2)
+				c.ip = *param(2)
 			} else {
-				i += 3
+				c.ip += 3
 			}
 		case 7:
 			*param(3) = b2i(*param(1) < *param(2))
-			i += 4
+			c.ip += 4
 		case 8:
 			*param(3) = b2i(*param(1) == *param(2))
-			i += 4
+			c.ip += 4
 		}
 	}
 

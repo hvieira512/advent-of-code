@@ -9,16 +9,33 @@ import (
 func main() {
 	program := utils.ReadProgram("input.txt")
 
-	best := 0
-	for _, phases := range permutations([]int{0, 1, 2, 3, 4}) {
-		signal := 0
-		for _, phase := range phases {
-			signal = utils.Intcode(program, phase, signal)[0]
-		}
-		best = max(best, signal)
+	fmt.Println("Part 1:", best(program, []int{0, 1, 2, 3, 4}))
+	fmt.Println("Part 2:", best(program, []int{5, 6, 7, 8, 9}))
+}
+
+func best(program, phases []int) int {
+	result := 0
+	for _, p := range permutations(phases) {
+		result = max(result, thrust(program, p))
+	}
+	return result
+}
+
+func thrust(program, phases []int) int {
+	amps := make([]*utils.Intcode, len(phases))
+	for i, phase := range phases {
+		amps[i] = utils.NewIntcode(program)
+		amps[i].Run(phase)
 	}
 
-	fmt.Println("Part 1:", best)
+	signal := 0
+	for !amps[len(amps)-1].Halted() {
+		for _, amp := range amps {
+			out := amp.Run(signal)
+			signal = out[len(out)-1]
+		}
+	}
+	return signal
 }
 
 func permutations(xs []int) [][]int {

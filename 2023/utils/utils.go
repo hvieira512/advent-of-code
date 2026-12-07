@@ -1,40 +1,24 @@
 package utils
 
 import (
-	"log"
 	"os"
 	"strconv"
 	"strings"
 )
 
-func GetLinesFile(filename string) []string {
-	data, err := os.ReadFile(filename)
+func ReadLines(path string) []string {
+	raw, err := os.ReadFile(path)
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
-	lines := strings.Split(string(data), "\n")
-	return lines
+	return strings.Split(strings.TrimSpace(string(raw)), "\n")
 }
 
-func GetValuesLine(lines []string, lineNumber int, sep string) ([]int, error) {
-	values := []int{}
-	valuesAux := lines[lineNumber]
-
-	valuesAux = strings.ReplaceAll(valuesAux, sep, " ")
-	valuesAux = strings.Trim(valuesAux, " ")
-	valuesStr := strings.Fields(valuesAux)
-
-	for _, timeStr := range valuesStr {
-		aux, err := strconv.Atoi(timeStr)
-		if err != nil {
-			log.Fatal(err)
-		}
-		values = append(values, aux)
+func Ints(s string) []int {
+	var nums []int
+	for _, field := range strings.Fields(s) {
+		n, _ := strconv.Atoi(field)
+		nums = append(nums, n)
 	}
-
-	return values, nil
-}
-
-func RemoveElementFromIntSlice(slice []int, i int) []int {
-	return append(slice[:i], slice[i+1:]...)
+	return nums
 }

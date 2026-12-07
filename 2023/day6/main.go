@@ -2,86 +2,32 @@ package main
 
 import (
 	"fmt"
-	"strconv"
+	"strings"
 
 	"adventofcode/utils"
 )
 
-type Race struct {
-	timestamp int
-	distance  int
-}
-
-func getRaces(lines []string, part int) []Race {
-	races := []Race{}
-
-	// group all the numbers into one big one
-	timestamps, _ := utils.GetValuesLine(lines, 0, "Time:")
-	distances, _ := utils.GetValuesLine(lines, 1, "Distance:")
-
-	switch part {
-	case 1:
-		for i := 0; i < len(timestamps); i++ {
-			races = append(races, Race{timestamps[i], distances[i]})
-		}
-		break
-	case 2:
-		newTimestamp := groupNumbers(timestamps)
-		newDistance := groupNumbers(distances)
-		races = append(races, Race{newTimestamp, newDistance})
-		break
-	}
-
-	return races
-}
-
-func groupNumbers(numbers []int) int {
-	newNumStr := ""
-
-	for _, number := range numbers {
-		aux := strconv.Itoa(number)
-		newNumStr += aux
-	}
-
-	newNum, _ := strconv.Atoi(newNumStr)
-
-	return newNum
-}
-
-func getResult(races []Race) int {
-	records := []int{}
-	result := 0
-
-	for _, race := range races {
-		recordBeaten := 0
-		for btnPress := 1; btnPress < race.timestamp; btnPress++ {
-			speed := btnPress
-			timeLeft := race.timestamp - btnPress
-			distanceTravelled := timeLeft * speed
-			if distanceTravelled > race.distance {
-				recordBeaten++
-			}
-		}
-		records = append(records, recordBeaten)
-	}
-
-	if len(records) > 2 {
-		// part one
-		result = records[0] * records[1] * records[2] * records[3]
-	} else {
-		// part two
-		result = records[0]
-	}
-
-	return result
-}
-
 func main() {
-	lines := utils.GetLinesFile("input.txt")
+	lines := utils.ReadLines("input.txt")
+	_, t, _ := strings.Cut(lines[0], ":")
+	_, d, _ := strings.Cut(lines[1], ":")
+	times, distances := utils.Ints(t), utils.Ints(d)
 
-	races := getRaces(lines, 1)
-	fmt.Printf("Part 1: %d\n", getResult(races))
+	part1 := 1
+	for i := range times {
+		part1 *= ways(times[i], distances[i])
+	}
 
-	newRaces := getRaces(lines, 2)
-	fmt.Printf("Part 2: %d\n", getResult(newRaces))
+	fmt.Println("Part 1:", part1)
+	fmt.Println("Part 2:", ways(utils.Ints(strings.ReplaceAll(t, " ", ""))[0], utils.Ints(strings.ReplaceAll(d, " ", ""))[0]))
+}
+
+func ways(time, distance int) int {
+	n := 0
+	for hold := 1; hold < time; hold++ {
+		if hold*(time-hold) > distance {
+			n++
+		}
+	}
+	return n
 }

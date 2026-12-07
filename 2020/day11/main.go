@@ -2,127 +2,62 @@ package main
 
 import (
 	"fmt"
-	"reflect"
+	"strings"
 
 	"github.com/hvieira512/advent-of-code-2020/utils"
 )
 
-type Grid [][]byte
-
-const (
-	Floor    byte = '.'
-	Empty    byte = 'L'
-	Occupied byte = '#'
-)
-
-var directions = [][2]int{
-	{-1, -1}, {-1, 0}, {-1, 1},
-	{0, -1}, {0, 1},
-	{1, -1}, {1, 0}, {1, 1},
-}
-
 func main() {
-	grid := parse(utils.ReadLines("input.txt"))
+	grid := utils.ReadLines("input.txt")
 
-	fmt.Println("Part 1:", solve(grid, Grid.countAdjacentOccupied, 4))
-	fmt.Println("Part 2:", solve(grid, Grid.countVisibleOccupied, 5))
+	fmt.Println("Part 1:", solve(grid, 4, false))
+	fmt.Println("Part 2:", solve(grid, 5, true))
 }
 
-func parse(data []string) Grid {
-	grid := make(Grid, len(data))
-
-	for i, line := range data {
-		grid[i] = []byte(line)
-	}
-
-	return grid
-}
-
-func solve(grid Grid, count func(Grid, int, int) int, tolerance int) int {
+func solve(grid []string, tolerance int, far bool) int {
 	for {
-		next := grid.run(count, tolerance)
+		next, changed := make([]string, len(grid)), false
 
-		if reflect.DeepEqual(grid, next) {
-			return next.countOccupied()
+		for r, row := range grid {
+			line := []byte(row)
+			for c := range line {
+				switch n := occupied(grid, r, c, far); {
+				case line[c] == 'L' && n == 0:
+					line[c] = '#'
+				case line[c] == '#' && n >= tolerance:
+					line[c] = 'L'
+				}
+			}
+			next[r] = string(line)
+			changed = changed || next[r] != row
 		}
 
+		if !changed {
+			return strings.Count(strings.Join(grid, ""), "#")
+		}
 		grid = next
 	}
 }
 
-func (g Grid) run(count func(Grid, int, int) int, tolerance int) Grid {
-	next := make(Grid, len(g))
-
-	for row := range g {
-		next[row] = make([]byte, len(g[row]))
-
-		for col, seat := range g[row] {
-			occupied := count(g, row, col)
-
-			switch seat {
-			case Empty:
-				if occupied == 0 {
-					seat = Occupied
-				}
-			case Occupied:
-				if occupied >= tolerance {
-					seat = Empty
-				}
+func occupied(grid []string, row, col int, far bool) int {
+	count := 0
+	for dr := -1; dr <= 1; dr++ {
+		for dc := -1; dc <= 1; dc++ {
+			if dr == 0 && dc == 0 {
+				continue
 			}
-
-			next[row][col] = seat
-		}
-	}
-
-	return next
-}
-
-func (g Grid) countAdjacentOccupied(row, col int) int {
-	count := 0
-
-	for _, dir := range directions {
-		r, c := row+dir[0], col+dir[1]
-
-		if r < 0 || r >= len(g) || c < 0 || c >= len(g[r]) {
-			continue
-		}
-
-		if g[r][c] == Occupied {
-			count++
-		}
-	}
-
-	return count
-}
-
-func (g Grid) countVisibleOccupied(row, col int) int {
-	count := 0
-
-	for _, dir := range directions {
-		r, c := row+dir[0], col+dir[1]
-
-		for r >= 0 && r < len(g) && c >= 0 && c < len(g[r]) && g[r][c] == Floor {
-			r, c = r+dir[0], c+dir[1]
-		}
-
-		if r >= 0 && r < len(g) && c >= 0 && c < len(g[r]) && g[r][c] == Occupied {
-			count++
-		}
-	}
-
-	return count
-}
-
-func (g Grid) countOccupied() int {
-	count := 0
-
-	for _, row := range g {
-		for _, seat := range row {
-			if seat == Occupied {
+			r, c := row+dr, col+dc
+			for far && inside(grid, r, c) && grid[r][c] == '.' {
+				r, c = r+dr, c+dc
+			}
+			if inside(grid, r, c) && grid[r][c] == '#' {
 				count++
 			}
 		}
 	}
-
 	return count
+}
+
+func inside(grid []string, r, c int) bool {
+	return r >= 0 && r < len(grid) && c >= 0 && c < len(grid[r])
 }

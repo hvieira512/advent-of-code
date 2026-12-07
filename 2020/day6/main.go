@@ -7,43 +7,24 @@ import (
 	"github.com/hvieira512/advent-of-code-2020/utils"
 )
 
-func solve(groups []string, predicate func(int, int) bool) int {
-	total := 0
+func main() {
+	part1, part2 := 0, 0
 
-	for _, group := range groups {
+	for _, group := range utils.ReadLinesBlocks("input.txt") {
 		people := strings.Fields(group)
-		answers := make(map[rune]int)
-
-		for _, person := range people {
-			for _, answer := range person {
-				answers[answer]++
-			}
+		counts := map[rune]int{}
+		for _, answer := range strings.Join(people, "") {
+			counts[answer]++
 		}
 
-		for _, answerCount := range answers {
-			if predicate(answerCount, len(people)) {
-				total++
+		part1 += len(counts)
+		for _, n := range counts {
+			if n == len(people) {
+				part2++
 			}
 		}
 	}
 
-	return total
-}
-func part1(groups []string) int {
-	return solve(groups, func(count, _ int) bool {
-		return count > 0
-	})
-}
-
-func part2(groups []string) int {
-	return solve(groups, func(count, people int) bool {
-		return count == people
-	})
-}
-
-func main() {
-	groups := utils.ReadLinesBlocks("input.txt")
-
-	fmt.Println("Part 1:", part1(groups))
-	fmt.Println("Part 2:", part2(groups))
+	fmt.Println("Part 1:", part1)
+	fmt.Println("Part 2:", part2)
 }

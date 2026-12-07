@@ -2,153 +2,76 @@ package main
 
 import (
 	"fmt"
+	"math/bits"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/hvieira512/advent-of-code-2020/utils"
 )
 
+type rule struct {
+	name               string
+	lo1, hi1, lo2, hi2 int
+}
+
+func (r rule) matches(v int) bool {
+	return v >= r.lo1 && v <= r.hi1 || v >= r.lo2 && v <= r.hi2
+}
+
+func ticket(line string) []int {
+	return utils.Ints(strings.Split(line, ","))
+}
+
 func main() {
-	rules, mine, tickets := parse(utils.ReadLines("input.txt"))
+	lines := utils.ReadLines("input.txt")
+	mineAt := slices.Index(lines, "your ticket:")
 
-	fmt.Println("Part 1:", part1(rules, tickets))
-	fmt.Println("Part 2:", part2(rules, mine, tickets))
-}
-
-type Rule struct {
-	name   string
-	ranges [][2]int
-}
-
-func (r Rule) matches(value int) bool {
-	for _, rg := range r.ranges {
-		if value >= rg[0] && value <= rg[1] {
-			return true
-		}
-	}
-	return false
-}
-
-func parseTicket(line string) []int {
-	var ticket []int
-	for value := range strings.SplitSeq(line, ",") {
-		n, _ := strconv.Atoi(value)
-		ticket = append(ticket, n)
-	}
-	return ticket
-}
-
-func parse(data []string) (rules []Rule, mine []int, tickets [][]int) {
-	yourTicket := slices.Index(data, "your ticket:")
-	nearbyTickets := slices.Index(data, "nearby tickets:")
-
-	for _, line := range data[:yourTicket-1] {
-		name, ranges, _ := strings.Cut(line, ":")
-		rule := Rule{name: name}
-
-		for part := range strings.SplitSeq(ranges, " or ") {
-			start, end, _ := strings.Cut(part, "-")
-			min, _ := strconv.Atoi(start)
-			max, _ := strconv.Atoi(end)
-			rule.ranges = append(rule.ranges, [2]int{min, max})
-		}
-
-		rules = append(rules, rule)
+	var rules []rule
+	for _, line := range lines[:mineAt-1] {
+		name, ranges, _ := strings.Cut(line, ": ")
+		r := rule{name: name}
+		fmt.Sscanf(ranges, "%d-%d or %d-%d", &r.lo1, &r.hi1, &r.lo2, &r.hi2)
+		rules = append(rules, r)
 	}
 
-	mine = parseTicket(data[yourTicket+1])
+	mine := ticket(lines[mineAt+1])
+	valid := [][]int{mine}
+	errorRate := 0
 
-	for _, line := range data[nearbyTickets+1:] {
-		tickets = append(tickets, parseTicket(line))
-	}
-
-	return
-}
-
-func validForAnyRule(value int, rules []Rule) bool {
-	for _, rule := range rules {
-		if rule.matches(value) {
-			return true
-		}
-	}
-	return false
-}
-
-func validTicket(ticket []int, rules []Rule) bool {
-	for _, value := range ticket {
-		if !validForAnyRule(value, rules) {
-			return false
-		}
-	}
-	return true
-}
-
-func part1(rules []Rule, tickets [][]int) int {
-	total := 0
-
-	for _, ticket := range tickets {
-		for _, value := range ticket {
-			if !validForAnyRule(value, rules) {
-				total += value
+	for _, line := range lines[slices.Index(lines, "nearby tickets:")+1:] {
+		t, ok := ticket(line), true
+		for _, v := range t {
+			if !slices.ContainsFunc(rules, func(r rule) bool { return r.matches(v) }) {
+				errorRate += v
+				ok = false
 			}
 		}
+		if ok {
+			valid = append(valid, t)
+		}
 	}
 
-	return total
-}
-
-func part2(rules []Rule, mine []int, tickets [][]int) int64 {
-	tickets = slices.DeleteFunc(tickets, func(ticket []int) bool {
-		return !validTicket(ticket, rules)
-	})
-	tickets = append(tickets, mine)
-
-	// Find possible rules for each column.
-	possible := make([]map[int]bool, len(mine))
-
+	candidates := make([]uint, len(mine))
 	for col := range mine {
-		possible[col] = make(map[int]bool)
-
-		for i, rule := range rules {
-			if slices.ContainsFunc(tickets, func(ticket []int) bool {
-				return !rule.matches(ticket[col])
-			}) {
-				continue
-			}
-
-			possible[col][i] = true
-		}
-	}
-
-	assigned := make(map[int]int)
-
-	for len(assigned) < len(mine) {
-		for col, candidates := range possible {
-			if len(candidates) != 1 {
-				continue
-			}
-
-			var ruleIndex int
-			for i := range candidates {
-				ruleIndex = i
-			}
-
-			assigned[col] = ruleIndex
-
-			for otherCol := range possible {
-				delete(possible[otherCol], ruleIndex)
+		for i, r := range rules {
+			if !slices.ContainsFunc(valid, func(t []int) bool { return !r.matches(t[col]) }) {
+				candidates[col] |= 1 << i
 			}
 		}
 	}
 
-	var total int64 = 1
-
-	for col, ruleIndex := range assigned {
-		if strings.HasPrefix(rules[ruleIndex].name, "departure") {
-			total *= int64(mine[col])
+	product := 1
+	for range mine {
+		col := slices.IndexFunc(candidates, func(c uint) bool { return bits.OnesCount(c) == 1 })
+		i := bits.TrailingZeros(candidates[col])
+		if strings.HasPrefix(rules[i].name, "departure") {
+			product *= mine[col]
+		}
+		for c := range candidates {
+			candidates[c] &^= 1 << i
 		}
 	}
 
-	return total
+	fmt.Println("Part 1:", errorRate)
+	fmt.Println("Part 2:", product)
 }

@@ -2,23 +2,32 @@ package utils
 
 import (
 	"os"
+	"strconv"
 	"strings"
 )
 
-func ReadLines(path string) []string {
+func read(path, sep string) []string {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		panic(err)
 	}
-	return strings.Split(strings.TrimSpace(string(raw)), "\n")
+	return strings.Split(strings.TrimSpace(string(raw)), sep)
+}
+
+func ReadLines(path string) []string {
+	return read(path, "\n")
 }
 
 func ReadLinesBlocks(path string) []string {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		panic(err)
+	return read(path, "\n\n")
+}
+
+func Ints(strs []string) []int {
+	nums := make([]int, len(strs))
+	for i, s := range strs {
+		nums[i], _ = strconv.Atoi(s)
 	}
-	return strings.Split(strings.TrimSpace(string(raw)), "\n\n")
+	return nums
 }
 
 func Abs(n int) int {

@@ -9,70 +9,44 @@ import (
 	"github.com/hvieira512/advent-of-code-2020/utils"
 )
 
-type Ruleset map[string]map[string]int
+type rules map[string]map[string]int
 
 var bagPattern = regexp.MustCompile(`(\d+) (\w+ \w+) bags?`)
 
 func main() {
-	rules := parse(utils.ReadLines("input.txt"))
-
-	fmt.Println("Part 1:", rules.countContainers("shiny gold"))
-	fmt.Println("Part 2:", rules.countBags("shiny gold"))
-}
-
-func parse(input []string) Ruleset {
-	rules := make(Ruleset)
-
-	for _, line := range input {
-		parts := strings.SplitN(line, " bags contain ", 2)
-		color := parts[0]
-		contents := make(map[string]int)
-
-		for _, match := range bagPattern.FindAllStringSubmatch(parts[1], -1) {
-			count, _ := strconv.Atoi(match[1])
-			contents[match[2]] = count
-		}
-
-		rules[color] = contents
-	}
-
-	return rules
-}
-
-func (r Ruleset) countContainers(color string) int {
-	found := make(map[string]bool)
-
-	var find func(string)
-	find = func(target string) {
-		for container, contents := range r {
-			if contents[target] > 0 && !found[container] {
-				found[container] = true
-				find(container)
-			}
+	r := rules{}
+	for _, line := range utils.ReadLines("input.txt") {
+		color, contents, _ := strings.Cut(line, " bags contain ")
+		r[color] = map[string]int{}
+		for _, m := range bagPattern.FindAllStringSubmatch(contents, -1) {
+			r[color][m[2]], _ = strconv.Atoi(m[1])
 		}
 	}
 
-	find(color)
-	return len(found)
-}
-
-func (r Ruleset) countBags(color string) int {
-	cache := make(map[string]int)
-
-	var count func(string) int
-	count = func(color string) int {
-		if total, found := cache[color]; found {
-			return total
+	containers := 0
+	for color := range r {
+		if r.contains(color, "shiny gold") {
+			containers++
 		}
-
-		total := 0
-		for containedColor, quantity := range r[color] {
-			total += quantity * (1 + count(containedColor))
-		}
-
-		cache[color] = total
-		return total
 	}
 
-	return count(color)
+	fmt.Println("Part 1:", containers)
+	fmt.Println("Part 2:", r.count("shiny gold"))
+}
+
+func (r rules) contains(outer, target string) bool {
+	for inner := range r[outer] {
+		if inner == target || r.contains(inner, target) {
+			return true
+		}
+	}
+	return false
+}
+
+func (r rules) count(color string) int {
+	total := 0
+	for inner, n := range r[color] {
+		total += n * (1 + r.count(inner))
+	}
+	return total
 }

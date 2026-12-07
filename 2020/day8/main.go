@@ -2,89 +2,58 @@ package main
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
 
 	"github.com/hvieira512/advent-of-code-2020/utils"
 )
 
+type instruction struct {
+	op  string
+	arg int
+}
+
 func main() {
-	instructions := parse(utils.ReadLines("input.txt"))
-
-	fmt.Println("Part 1:", part1(instructions))
-	fmt.Println("Part 2:", part2(instructions))
-}
-
-type Instruction struct {
-	Operation string
-	Argument  int
-}
-
-func parse(data []string) []Instruction {
-	instructions := []Instruction{}
-
-	for _, row := range data {
-		before, after, _ := strings.Cut(row, " ")
-		argument, _ := strconv.Atoi(after)
-
-		instructions = append(instructions, Instruction{
-			Operation: before,
-			Argument:  argument,
-		})
+	lines := utils.ReadLines("input.txt")
+	program := make([]instruction, len(lines))
+	for i, line := range lines {
+		fmt.Sscanf(line, "%s %d", &program[i].op, &program[i].arg)
 	}
 
-	return instructions
+	part1, _ := run(program)
+
+	fmt.Println("Part 1:", part1)
+	fmt.Println("Part 2:", part2(program))
 }
 
-func run(instructions []Instruction) (int, bool) {
-	accumulator := 0
-	visited := make(map[int]bool)
+func run(program []instruction) (int, bool) {
+	acc, i := 0, 0
+	visited := map[int]bool{}
 
-	i := 0
-
-	for i >= 0 && i < len(instructions) && !visited[i] {
+	for i >= 0 && i < len(program) && !visited[i] {
 		visited[i] = true
-
-		instruction := instructions[i]
-
-		switch instruction.Operation {
+		switch program[i].op {
 		case "acc":
-			accumulator += instruction.Argument
-			i++
+			acc += program[i].arg
 		case "jmp":
-			i += instruction.Argument
-		case "nop":
-			i++
+			i += program[i].arg - 1
 		}
+		i++
 	}
 
-	return accumulator, i == len(instructions)
+	return acc, i == len(program)
 }
 
-func part1(instructions []Instruction) int {
-	accumulator, _ := run(instructions)
-	return accumulator
-}
+func part2(program []instruction) int {
+	swap := map[string]string{"jmp": "nop", "nop": "jmp"}
 
-func part2(instructions []Instruction) int {
-	for i, instruction := range instructions {
-		switch instruction.Operation {
-		case "jmp":
-			instructions[i].Operation = "nop"
-		case "nop":
-			instructions[i].Operation = "jmp"
-		default:
+	for i, ins := range program {
+		if swap[ins.op] == "" {
 			continue
 		}
-
-		accumulator, terminated := run(instructions)
-
-		if terminated {
-			return accumulator
+		program[i].op = swap[ins.op]
+		if acc, ok := run(program); ok {
+			return acc
 		}
-
-		// Restore the original instruction before trying the next one.
-		instructions[i] = instruction
+		program[i] = ins
 	}
 
 	return 0

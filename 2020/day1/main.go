@@ -2,53 +2,37 @@ package main
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/hvieira512/advent-of-code-2020/utils"
 )
 
-func parse(lines []string) []int {
-	values := []int{}
-	for _, line := range lines {
-		value, _ := strconv.Atoi(line)
-		values = append(values, value)
-	}
-	return values
+func main() {
+	nums := utils.Ints(utils.ReadLines("input.txt"))
+
+	fmt.Println("Part 1:", part1(nums))
+	fmt.Println("Part 2:", part2(nums))
 }
 
-func part1(data []int) int {
-
-	for i := range data {
-		for j := range i {
-			a, b := data[i], data[j]
+func part1(nums []int) int {
+	for i, a := range nums {
+		for _, b := range nums[:i] {
 			if a+b == 2020 {
 				return a * b
 			}
 		}
 	}
-
 	return 0
 }
 
-func part2(data []int) int {
-	for i := range data {
-		for j := range i {
-			for k := range j {
-				a, b, c := data[i], data[j], data[k]
+func part2(nums []int) int {
+	for i, a := range nums {
+		for j, b := range nums[:i] {
+			for _, c := range nums[:j] {
 				if a+b+c == 2020 {
 					return a * b * c
 				}
 			}
 		}
 	}
-
 	return 0
-}
-
-func main() {
-	lines := utils.ReadLines("input.txt")
-	data := parse(lines)
-
-	fmt.Println("Part 1: data", part1(data))
-	fmt.Println("Part 2: data", part2(data))
 }

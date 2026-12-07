@@ -8,38 +8,37 @@ import (
 	"github.com/hvieira512/advent-of-code-2019/utils"
 )
 
-// runs returns the length of each group of repeated digits,
-// or nil if the digits ever decrease.
-func runs(num int) []int {
-	s := strconv.Itoa(num)
-	var out []int
-	for i := range len(s) {
+func main() {
+	var lo, hi int
+	fmt.Sscanf(utils.ReadLines("input.txt")[0], "%d-%d", &lo, &hi)
+
+	p1, p2 := 0, 0
+	for n := lo; n <= hi; n++ {
+		r := runs(n)
+		if slices.ContainsFunc(r, func(x int) bool { return x >= 2 }) {
+			p1++
+		}
+		if slices.Contains(r, 2) {
+			p2++
+		}
+	}
+
+	fmt.Println("Part 1:", p1)
+	fmt.Println("Part 2:", p2)
+}
+
+func runs(n int) []int {
+	s := strconv.Itoa(n)
+	out := []int{1}
+	for i := 1; i < len(s); i++ {
 		switch {
-		case i > 0 && s[i] < s[i-1]:
+		case s[i] < s[i-1]:
 			return nil
-		case i > 0 && s[i] == s[i-1]:
+		case s[i] == s[i-1]:
 			out[len(out)-1]++
 		default:
 			out = append(out, 1)
 		}
 	}
 	return out
-}
-
-func count(ini, fini int, ok func(run int) bool) int {
-	n := 0
-	for i := ini; i <= fini; i++ {
-		if slices.ContainsFunc(runs(i), ok) {
-			n++
-		}
-	}
-	return n
-}
-
-func main() {
-	var ini, fini int
-	fmt.Sscanf(utils.ReadLines("input.txt")[0], "%d-%d", &ini, &fini)
-
-	fmt.Println("Part 1:", count(ini, fini, func(r int) bool { return r >= 2 }))
-	fmt.Println("Part 2:", count(ini, fini, func(r int) bool { return r == 2 }))
 }

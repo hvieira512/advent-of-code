@@ -9,67 +9,34 @@ import (
 	"github.com/hvieira512/advent-of-code-2019/utils"
 )
 
-const (
-	OpAdd  = 1
-	OpMul  = 2
-	OpHalt = 99
-	Step   = 4
-)
-
-func parse(row string) []int {
-	data := strings.Split(row, ",")
-	numbers := make([]int, 0, len(data))
-
-	for _, aux := range data {
-		value, _ := strconv.Atoi(aux)
-		numbers = append(numbers, value)
-	}
-
-	return numbers
-}
-
-func run(data []int) int {
-	i := 0
-	for i < len(data) {
-		if data[i] == OpHalt {
-			return data[0]
-		}
-		a, b, c := data[i+1], data[i+2], data[i+3]
-		switch data[i] {
-		case OpAdd:
-			data[c] = data[a] + data[b]
-		case OpMul:
-			data[c] = data[a] * data[b]
-		}
-		i += Step
-	}
-
-	return data[0]
-}
-
-func part1(data []int) int {
-	mem := slices.Clone(data)
-	mem[1], mem[2] = 12, 2
-	return run(mem)
-}
-
-func part2(data []int) int {
-	for noun := range 100 {
-		for verb := range 100 {
-			mem := slices.Clone(data)
-			mem[1], mem[2] = noun, verb
-			if run(mem) == 19690720 {
-				return 100*noun + verb
-			}
-		}
-	}
-	panic("no noun/verb pair produces 19690720")
-}
-
 func main() {
-	row := utils.ReadLines("input.txt")[0]
-	data := parse(row)
+	var program []int
+	for s := range strings.SplitSeq(utils.ReadLines("input.txt")[0], ",") {
+		n, _ := strconv.Atoi(s)
+		program = append(program, n)
+	}
 
-	fmt.Println("Part 1: ", part1(data))
-	fmt.Println("Part 2: ", part2(data))
+	fmt.Println("Part 1:", run(program, 12, 2))
+	for i := range 10000 {
+		if run(program, i/100, i%100) == 19690720 {
+			fmt.Println("Part 2:", i)
+			return
+		}
+	}
+}
+
+func run(program []int, noun, verb int) int {
+	mem := slices.Clone(program)
+	mem[1], mem[2] = noun, verb
+
+	for i := 0; mem[i] != 99; i += 4 {
+		a, b, c := mem[i+1], mem[i+2], mem[i+3]
+		if mem[i] == 1 {
+			mem[c] = mem[a] + mem[b]
+		} else {
+			mem[c] = mem[a] * mem[b]
+		}
+	}
+
+	return mem[0]
 }
